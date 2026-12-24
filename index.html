@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Attendance Calculator</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #14171c;
+        --surface: #1d2129;
+        --input-bg: #15181e;
+        --text: #e6e9ef;
+        --muted: #98a2b3;
+        --border: #2f3642;
+        --border-hover: #475161;
+        --border-focus: #8fa3bf;
+        --accent-bg: #3b5370;
+        --accent-text: #f1f5f9;
+        --ok: #5fd194;
+        --warn: #f08a7e;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 24px 16px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.45;
+      }
+
+      main {
+        width: 100%;
+        max-width: 420px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px 24px 20px;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      }
+
+      header {
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 1.375rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+
+      .fields {
+        display: grid;
+        gap: 16px;
+      }
+
+      .field {
+        display: grid;
+        gap: 6px;
+      }
+
+      label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text);
+      }
+
+      .input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      input {
+        width: 100%;
+        height: 44px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--input-bg);
+        color: var(--text);
+        font: inherit;
+        font-size: 1rem;
+        font-variant-numeric: tabular-nums;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 3px rgba(143, 163, 191, 0.25);
+      }
+
+      .has-suffix input {
+        padding-right: 34px;
+      }
+
+      .suffix {
+        position: absolute;
+        right: 12px;
+        color: var(--muted);
+        font-size: 0.9375rem;
+        pointer-events: none;
+      }
+
+      .presets {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 2px;
+      }
+
+      .preset {
+        height: 36px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--input-bg);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.875rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+
+      .preset:hover {
+        border-color: var(--border-hover);
+      }
+
+      .preset:focus-visible,
+      .reset:focus-visible {
+        outline: 2px solid var(--border-focus);
+        outline-offset: 2px;
+      }
+
+      .preset[aria-pressed="true"] {
+        background: var(--accent-bg);
+        border-color: var(--accent-bg);
+        color: var(--accent-text);
+      }
+
+      .result {
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        min-height: 108px;
+        display: grid;
+        gap: 6px;
+        align-content: center;
+      }
+
+      .percentage {
+        margin: 0;
+        font-size: 2.25rem;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .percentage.ok {
+        color: var(--ok);
+      }
+
+      .percentage.warn {
+        color: var(--warn);
+      }
+
+      .message {
+        margin: 0;
+        font-size: 0.96875rem;
+        color: var(--text);
+      }
+
+      .message.muted {
+        color: var(--muted);
+      }
+
+      .message.error {
+        color: var(--warn);
+        font-weight: 500;
+      }
+
+      .detail {
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .footer {
+        margin-top: 14px;
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .reset {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.875rem;
+        padding: 6px 4px;
+        cursor: pointer;
+        border-radius: 6px;
+      }
+
+      .reset:hover {
+        color: var(--text);
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Attendance Calculator</h1>
+        <p class="subtitle">Check how many lectures you need.</p>
+      </header>
+
+      <div class="fields">
+        <div class="field">
+          <label for="attended">Classes attended</label>
+          <input
+            id="attended"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="e.g. 18"
+          />
+        </div>
+
+        <div class="field">
+          <label for="total">Total classes held</label>
+          <input
+            id="total"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="e.g. 25"
+          />
+        </div>
+
+        <div class="field">
+          <label for="target">Required attendance</label>
+          <div class="input-wrap has-suffix">
+            <input
+              id="target"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              value="75"
+            />
+            <span class="suffix" aria-hidden="true">%</span>
+          </div>
+          <div class="presets" role="group" aria-label="Target attendance presets">
+            <button type="button" class="preset" data-target="65" aria-pressed="false">65%</button>
+            <button type="button" class="preset" data-target="75" aria-pressed="true">75%</button>
+            <button type="button" class="preset" data-target="80" aria-pressed="false">80%</button>
+            <button type="button" class="preset" data-target="85" aria-pressed="false">85%</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="result" id="result" aria-live="polite"></section>
+
+      <div class="footer">
+        <button type="button" class="reset" id="reset">Reset</button>
+      </div>
+    </main>
+
+    <script>
+      const EPS = 1e-9;
+
+      function formatPct(value, floorIfTarget) {
+        let rounded = Math.round(value * 100) / 100;
+        if (floorIfTarget !== undefined && rounded >= floorIfTarget) {
+          rounded = Math.floor(value * 100) / 100;
+        }
+        return `${Number(rounded.toFixed(2))}%`;
+      }
+
+      function pluralClass(count) {
+        return count === 1 ? "class" : "classes";
+      }
+
+      function calculateAttendance(attendedRaw, totalRaw, targetRaw) {
+        const aStr = String(attendedRaw ?? "").trim();
+        const tStr = String(totalRaw ?? "").trim();
+        const pStr = String(targetRaw ?? "").trim();
+
+        if (!aStr && !tStr) {
+          return { status: "empty", message: "Enter your classes to calculate." };
+        }
+        if (!aStr || !tStr) {
+          return { status: "empty", message: "Enter both attended and total classes." };
+        }
+
+        if (!/^\d+$/.test(aStr) || !/^\d+$/.test(tStr)) {
+          return { status: "error", message: "Enter whole numbers (0 or higher) for class counts." };
+        }
+
+        const attended = Number(aStr);
+        const total = Number(tStr);
+
+        if (!Number.isSafeInteger(attended) || !Number.isSafeInteger(total)) {
+          return { status: "error", message: "Class counts are too large." };
+        }
+
+        if (!pStr || Number.isNaN(Number(pStr)) || !Number.isFinite(Number(pStr))) {
+          return { status: "error", message: "Enter a required percentage between 1 and 100." };
+        }
+
+        const target = Number(pStr);
+        if (target < 1 || target > 100) {
+          return { status: "error", message: "Required attendance must be between 1% and 100%." };
+        }
+
+        if (attended > total) {
+          return { status: "error", message: "Attended classes can't exceed total classes." };
+        }
+
+        if (total === 0) {
+          return { status: "empty", message: "Enter at least 1 total class held." };
+        }
+
+        const current = (attended / total) * 100;
+        const targetLabel = formatPct(target);
+
+        if (100 * attended < target * total - EPS) {
+          const currentLabel = formatPct(current, target);
+          if (target === 100) {
+            return {
+              status: "impossible",
+              current,
+              currentLabel,
+              message: "Can't reach 100% once a class is missed.",
+              detail: `${attended} / ${total} = ${currentLabel}`,
+            };
+          }
+
+          const needed = Math.max(
+            0,
+            Math.ceil((target * total - 100 * attended) / (100 - target) - EPS)
+          );
+          const nextAttended = attended + needed;
+          const nextTotal = total + needed;
+          const nextLabel = formatPct((nextAttended / nextTotal) * 100);
+
+          return {
+            status: "short",
+            current,
+            currentLabel,
+            needed,
+            message: `Attend the next ${needed} ${pluralClass(needed)} in a row to reach ${targetLabel}.`,
+            detail: `${nextAttended} / ${nextTotal} = ${nextLabel}`,
+          };
+        }
+
+        const currentLabel = formatPct(current);
+        const canMiss = Math.max(
+          0,
+          Math.floor((100 * attended - target * total) / target + EPS)
+        );
+        const futureTotal = total + canMiss;
+        const futureLabel = formatPct((attended / futureTotal) * 100);
+
+        return {
+          status: "safe",
+          current,
+          currentLabel,
+          canMiss,
+          message:
+            canMiss === 0
+              ? "Right on target — don't miss the next class."
+              : `You can miss ${canMiss} more ${pluralClass(canMiss)} and stay at or above ${targetLabel}.`,
+          detail:
+            canMiss === 0
+              ? `${attended} / ${total} = ${currentLabel}`
+              : `${attended} / ${futureTotal} = ${futureLabel}`,
+        };
+      }
+
+      if (typeof document !== "undefined") {
+        const attendedInput = document.getElementById("attended");
+        const totalInput = document.getElementById("total");
+        const targetInput = document.getElementById("target");
+        const resultEl = document.getElementById("result");
+        const resetBtn = document.getElementById("reset");
+        const presetBtns = Array.from(document.querySelectorAll(".preset"));
+
+        function syncPresets() {
+          const val = targetInput.value.trim();
+          const num = val !== "" && Number.isFinite(Number(val)) ? Number(val) : NaN;
+          for (const btn of presetBtns) {
+            btn.setAttribute("aria-pressed", String(num === Number(btn.dataset.target)));
+          }
+        }
+
+        function render() {
+          syncPresets();
+          const res = calculateAttendance(attendedInput.value, totalInput.value, targetInput.value);
+          resultEl.replaceChildren();
+
+          if (res.status === "empty" || res.status === "error") {
+            const p = document.createElement("p");
+            p.className = res.status === "error" ? "message error" : "message muted";
+            p.textContent = res.message;
+            resultEl.appendChild(p);
+            return;
+          }
+
+          const pct = document.createElement("p");
+          pct.className = `percentage ${res.status === "safe" ? "ok" : "warn"}`;
+          pct.textContent = res.currentLabel;
+
+          const msg = document.createElement("p");
+          msg.className = "message";
+          msg.textContent = res.message;
+
+          const detail = document.createElement("p");
+          detail.className = "detail";
+          detail.textContent = res.detail;
+
+          resultEl.append(pct, msg, detail);
+        }
+
+        for (const input of [attendedInput, totalInput, targetInput]) {
+          input.addEventListener("input", render);
+        }
+
+        for (const btn of presetBtns) {
+          btn.addEventListener("click", () => {
+            targetInput.value = btn.dataset.target;
+            render();
+          });
+        }
+
+        resetBtn.addEventListener("click", () => {
+          attendedInput.value = "";
+          totalInput.value = "";
+          targetInput.value = "75";
+          render();
+          attendedInput.focus();
+        });
+
+        render();
+      }
+    </script>
+  </body>
+</html>
